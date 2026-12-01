@@ -4,80 +4,69 @@
  * Slug: twentytwentyfive/footer
  * Categories: footer
  * Block Types: core/template-part/footer
- * Description: InstagramVK Luxury Creator Footer
+ * Description: InstagramVK site footer.
  */
-$logo_url = home_url( '/wp-content/uploads/igvk-nav-logo.jpg' );
 $home_url = home_url( '/' );
+$logo_url = home_url( '/wp-content/uploads/igvk-nav-logo-96.jpg' );
+$recent   = get_posts(
+	array(
+		'numberposts'      => 4,
+		'post_status'      => 'publish',
+		'suppress_filters' => false,
+	)
+);
 ?>
 <!-- wp:html -->
 <footer class="igvk-footer">
 	<div class="igvk-footer-inner">
 		<div class="igvk-footer-grid">
-			<!-- Col 1: Brand Info -->
 			<div class="igvk-footer-col igvk-footer-about">
-				<div class="igvk-brand">
-					<a href="<?php echo esc_url( $home_url ); ?>" class="igvk-logo-link">
-						<img src="<?php echo esc_url( $logo_url ); ?>" alt="InstagramVK" class="igvk-logo-img" />
-						<div class="igvk-brand-text">
-							<span class="igvk-brand-title">Instagram<span class="igvk-gradient-text">VK</span></span>
-							<span class="igvk-brand-sub">CREATOR GROWTH LAB</span>
-						</div>
-					</a>
-				</div>
+				<a href="<?php echo esc_url( $home_url ); ?>" class="igvk-logo-link">
+					<img src="<?php echo esc_url( $logo_url ); ?>" alt="" class="igvk-logo-img" width="44" height="44" loading="lazy" />
+					<span class="igvk-brand-text">
+						<span class="igvk-brand-title">Instagram<span class="igvk-gradient-text">VK</span></span>
+						<span class="igvk-brand-sub">Creator Growth Lab</span>
+					</span>
+				</a>
 				<p class="igvk-footer-desc">
-					InstagramVK is the definitive intelligence platform for ambitious creators, influencers, and digital brands scaling organic audience reach, cracking the Reels algorithm, and generating six-figure online income.
+					Practical, no-hype guides on Instagram Reels, the algorithm, Instagram SEO and creator monetization. Written for small and mid-sized creators who want steady, honest growth.
 				</p>
-				<div class="igvk-social-links">
-					<a href="https://instagram.com" target="_blank" rel="noopener" class="igvk-social-icon" title="Instagram">📸</a>
-					<a href="https://youtube.com" target="_blank" rel="noopener" class="igvk-social-icon" title="YouTube">▶️</a>
-					<a href="https://threads.net" target="_blank" rel="noopener" class="igvk-social-icon" title="Threads">🧵</a>
-				</div>
+				<a class="igvk-footer-mail" href="mailto:contact@instagramvk.com">contact@instagramvk.com</a>
 			</div>
 
-			<!-- Col 2: Creator Growth Pillars -->
 			<div class="igvk-footer-col">
-				<h4 class="igvk-footer-heading">Creator Pillars</h4>
+				<h2 class="igvk-footer-heading">Topics</h2>
 				<ul class="igvk-footer-links">
-					<li><a href="<?php echo esc_url( $home_url . 'category/reels-growth/' ); ?>">Viral Reels Engineering</a></li>
-					<li><a href="<?php echo esc_url( $home_url . 'category/creator-monetization/' ); ?>">Sponsorships &amp; Brand Deals</a></li>
-					<li><a href="<?php echo esc_url( $home_url . 'category/instagram-growth/' ); ?>">Algorithm Ranking Signals</a></li>
-					<li><a href="<?php echo esc_url( $home_url . 'category/creator-monetization/' ); ?>">Digital Product Funnels</a></li>
-					<li><a href="<?php echo esc_url( $home_url . 'category/instagram-growth/' ); ?>">Broadcast Channels Scaling</a></li>
+					<li><a href="<?php echo esc_url( $home_url . 'category/reels-growth/' ); ?>">Reels Growth</a></li>
+					<li><a href="<?php echo esc_url( $home_url . 'category/instagram-growth/' ); ?>">Instagram Growth &amp; SEO</a></li>
+					<li><a href="<?php echo esc_url( $home_url . 'category/creator-monetization/' ); ?>">Creator Monetization</a></li>
 				</ul>
 			</div>
 
-			<!-- Col 3: Company & Trust -->
 			<div class="igvk-footer-col">
-				<h4 class="igvk-footer-heading">Resources &amp; Trust</h4>
+				<h2 class="igvk-footer-heading">Company</h2>
 				<ul class="igvk-footer-links">
-					<li><a href="<?php echo esc_url( $home_url . 'about-us/' ); ?>">About InstagramVK</a></li>
-					<li><a href="<?php echo esc_url( $home_url . 'contact-us/' ); ?>">Contact &amp; Press</a></li>
+					<li><a href="<?php echo esc_url( $home_url . 'about-us/' ); ?>">About Us</a></li>
+					<li><a href="<?php echo esc_url( $home_url . 'contact-us/' ); ?>">Contact Us</a></li>
 					<li><a href="<?php echo esc_url( $home_url . 'privacy-policy/' ); ?>">Privacy Policy</a></li>
 					<li><a href="<?php echo esc_url( $home_url . 'terms-of-service/' ); ?>">Terms of Service</a></li>
-					<li><a href="<?php echo esc_url( $home_url . 'disclaimer/' ); ?>">Earnings Disclaimer</a></li>
+					<li><a href="<?php echo esc_url( $home_url . 'disclaimer/' ); ?>">Disclaimer</a></li>
 				</ul>
 			</div>
 
-			<!-- Col 4: Newsletter -->
-			<div class="igvk-footer-col igvk-footer-newsletter">
-				<h4 class="igvk-footer-heading">Weekly Creator Drop</h4>
-				<p class="igvk-newsletter-desc">Get the weekly breakdown of silent algorithm changes, trending audio signals, and viral monetization case studies.</p>
-				<form class="igvk-newsletter-form" onsubmit="event.preventDefault(); alert('Subscribed to InstagramVK Creator Drop!');">
-					<input type="email" placeholder="Your creator email..." required class="igvk-newsletter-input" />
-					<button type="submit" class="igvk-newsletter-btn">Join 25K+ Creators</button>
-				</form>
-				<span class="igvk-ssl-badge">🔒 100% Free • No Spam • Instant Unsubscribe</span>
+			<div class="igvk-footer-col">
+				<h2 class="igvk-footer-heading">Latest Guides</h2>
+				<ul class="igvk-footer-links igvk-footer-recent">
+					<?php foreach ( $recent as $p ) : ?>
+						<li><a href="<?php echo esc_url( get_permalink( $p ) ); ?>"><?php echo esc_html( wp_strip_all_tags( get_the_title( $p ) ) ); ?></a></li>
+					<?php endforeach; ?>
+				</ul>
 			</div>
 		</div>
 
-		<!-- Footer Bottom -->
 		<div class="igvk-footer-bottom">
-			<p>&copy; <?php echo date( 'Y' ); ?> InstagramVK.com. All rights reserved. Built for modern digital creators.</p>
-			<div class="igvk-trust-tags">
-				<span>⚡ Verified Creator Strategies</span>
-				<span>🛡️ DMCA Protected</span>
-				<span>✨ 256-Bit SSL Encrypted</span>
-			</div>
+			<p>&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> InstagramVK.com. All rights reserved.</p>
+			<p class="igvk-footer-legal">InstagramVK is an independent publication and is not affiliated with, endorsed by, or sponsored by Instagram or Meta Platforms, Inc.</p>
 		</div>
 	</div>
 </footer>

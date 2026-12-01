@@ -12,3 +12,6 @@ Desktop.ini
 $RECYCLE.BIN/
 
 wp-config-local.php
+
+# Local Claude preview config
+.claude/

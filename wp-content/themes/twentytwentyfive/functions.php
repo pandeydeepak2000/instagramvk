@@ -60,14 +60,7 @@ if ( ! function_exists( 'twentytwentyfive_enqueue_styles' ) ) :
 			'path',
 			get_parent_theme_file_path( $src )
 		);
-
-		// Enqueue TopBlogTech Premium Custom Styling
-		wp_enqueue_style(
-			'topblogtech-premium-style',
-			get_parent_theme_file_uri( 'assets/css/topblogtech-premium.css' ),
-			array( 'twentytwentyfive-style' ),
-			time()
-		);
+		// InstagramVK styles are enqueued in igvk_enqueue_assets() below.
 	}
 endif;
 add_action( 'wp_enqueue_scripts', 'twentytwentyfive_enqueue_styles' );
@@ -166,147 +159,258 @@ if ( ! function_exists( 'twentytwentyfive_format_binding' ) ) :
 	}
 endif;
 
-/**
- * TopBlogTech Automated SEO & Schema Engine
- */
-function tbt_inject_seo_meta() {
-	$site_name = get_bloginfo( 'name' );
-	$site_desc = get_bloginfo( 'description' );
-	$logo_url  = home_url( '/wp-content/uploads/topblogtech-nav-logo.png' );
+/* ==========================================================================
+ * InstagramVK customisations
+ * ========================================================================== */
 
-	echo "\n<!-- Google Search Console Verification -->\n";
-	echo '<meta name="google-site-verification" content="hqGQLKOd7hV2OFJhYRwpBaDiI2hc_aXdP3DdLmOjMrg" />' . "\n";
+/** Google AdSense publisher ID (same account as the other network sites). */
+if ( ! defined( 'IGVK_ADSENSE_CLIENT' ) ) {
+	define( 'IGVK_ADSENSE_CLIENT', 'ca-pub-5847188368436681' );
+}
+
+/** GA4 Measurement ID. Leave empty to disable. Create a separate GA4 stream for instagramvk.com and paste its ID here. */
+if ( ! defined( 'IGVK_GA4_ID' ) ) {
+	define( 'IGVK_GA4_ID', '' );
+}
+
+/** Google Search Console HTML-tag verification code for instagramvk.com (optional). */
+if ( ! defined( 'IGVK_GSC_VERIFICATION' ) ) {
+	define( 'IGVK_GSC_VERIFICATION', '' );
+}
+
+define( 'IGVK_ASSET_VERSION', '2.0.0' );
+
+/**
+ * Front-end assets: fonts + the single InstagramVK stylesheet.
+ */
+function igvk_enqueue_assets() {
+	wp_enqueue_style(
+		'igvk-fonts',
+		'https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap',
+		array(),
+		null
+	);
+	wp_enqueue_style(
+		'igvk-theme',
+		get_template_directory_uri() . '/assets/css/igvk-theme.css',
+		array( 'twentytwentyfive-style' ),
+		IGVK_ASSET_VERSION
+	);
+}
+add_action( 'wp_enqueue_scripts', 'igvk_enqueue_assets', 20 );
+
+/** Preconnect to font hosts for faster first paint. */
+function igvk_resource_hints( $urls, $relation ) {
+	if ( 'preconnect' === $relation ) {
+		$urls[] = array( 'href' => 'https://fonts.googleapis.com' );
+		$urls[] = array( 'href' => 'https://fonts.gstatic.com', 'crossorigin' );
+	}
+	return $urls;
+}
+add_filter( 'wp_resource_hints', 'igvk_resource_hints', 10, 2 );
+
+/**
+ * Google AdSense (Auto ads) + optional GA4 / Search Console tags.
+ */
+function igvk_head_tags() {
+	if ( IGVK_GSC_VERIFICATION ) {
+		echo '<meta name="google-site-verification" content="' . esc_attr( IGVK_GSC_VERIFICATION ) . '" />' . "\n";
+	}
+
+	if ( IGVK_ADSENSE_CLIENT ) {
+		echo '<meta name="google-adsense-account" content="' . esc_attr( IGVK_ADSENSE_CLIENT ) . '">' . "\n";
+		echo '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . esc_attr( IGVK_ADSENSE_CLIENT ) . '" crossorigin="anonymous"></script>' . "\n";
+	}
+
+	if ( IGVK_GA4_ID ) {
+		?>
+<script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo esc_attr( IGVK_GA4_ID ); ?>"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','<?php echo esc_js( IGVK_GA4_ID ); ?>');</script>
+		<?php
+	}
+}
+add_action( 'wp_head', 'igvk_head_tags', 2 );
+
+/**
+ * Serve /ads.txt dynamically as a fallback (a static ads.txt also ships in the web root).
+ */
+function igvk_ads_txt() {
+	$path = isset( $_SERVER['REQUEST_URI'] ) ? strtok( wp_unslash( $_SERVER['REQUEST_URI'] ), '?' ) : '';
+	if ( '/ads.txt' === $path && IGVK_ADSENSE_CLIENT ) {
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		echo 'google.com, ' . esc_html( str_replace( 'ca-', '', IGVK_ADSENSE_CLIENT ) ) . ", DIRECT, f08c47fec0942fa0\n";
+		exit;
+	}
+}
+add_action( 'init', 'igvk_ads_txt', 0 );
+
+/**
+ * Meta description, Open Graph, Twitter card and JSON-LD schema.
+ * (WordPress core already prints rel=canonical on single posts/pages.)
+ */
+function igvk_seo_meta() {
+	$site_name = get_bloginfo( 'name' );
+	$logo_url  = home_url( '/wp-content/uploads/igvk-logo-512.png' );
+	$default_desc = 'Practical, tested guides on Instagram growth, Reels, the algorithm, Instagram SEO and creator monetization — written for small and mid-sized creators.';
 
 	if ( is_singular() ) {
-		global $post;
-		$title          = get_the_title() . ' - ' . $site_name;
-		$excerpt        = has_excerpt() ? get_the_excerpt() : wp_trim_words( strip_shortcodes( $post->post_content ), 26, '...' );
-		$canonical      = get_permalink();
-		$thumb_id       = get_post_thumbnail_id();
-		$image_url      = $thumb_id ? wp_get_attachment_image_url( $thumb_id, 'full' ) : $logo_url;
-		$published_time = get_the_date( 'c' );
-		$modified_time  = get_the_modified_date( 'c' );
+		$post      = get_queried_object();
+		$desc      = has_excerpt( $post ) ? get_the_excerpt( $post ) : wp_trim_words( wp_strip_all_tags( strip_shortcodes( $post->post_content ) ), 28, '…' );
+		$desc      = wp_strip_all_tags( $desc );
+		$url       = get_permalink( $post );
+		$thumb_id  = get_post_thumbnail_id( $post );
+		$image     = $thumb_id ? wp_get_attachment_image_url( $thumb_id, 'full' ) : $logo_url;
+		$is_post   = is_singular( 'post' );
 
-		echo "\n<!-- TopBlogTech SEO Engine -->\n";
-		echo '<meta name="description" content="' . esc_attr( $excerpt ) . '" />' . "\n";
-		echo '<link rel="canonical" href="' . esc_url( $canonical ) . '" />' . "\n";
-		echo '<meta property="og:type" content="article" />' . "\n";
-		echo '<meta property="og:title" content="' . esc_attr( get_the_title() ) . '" />' . "\n";
-		echo '<meta property="og:description" content="' . esc_attr( $excerpt ) . '" />' . "\n";
-		echo '<meta property="og:url" content="' . esc_url( $canonical ) . '" />' . "\n";
-		echo '<meta property="og:site_name" content="' . esc_attr( $site_name ) . '" />' . "\n";
-		echo '<meta property="og:image" content="' . esc_url( $image_url ) . '" />' . "\n";
+		printf( '<meta name="description" content="%s" />' . "\n", esc_attr( $desc ) );
+		printf( '<meta property="og:type" content="%s" />' . "\n", $is_post ? 'article' : 'website' );
+		printf( '<meta property="og:title" content="%s" />' . "\n", esc_attr( wp_strip_all_tags( get_the_title( $post ) ) ) );
+		printf( '<meta property="og:description" content="%s" />' . "\n", esc_attr( $desc ) );
+		printf( '<meta property="og:url" content="%s" />' . "\n", esc_url( $url ) );
+		printf( '<meta property="og:site_name" content="%s" />' . "\n", esc_attr( $site_name ) );
+		printf( '<meta property="og:image" content="%s" />' . "\n", esc_url( $image ) );
 		echo '<meta name="twitter:card" content="summary_large_image" />' . "\n";
-		echo '<meta name="twitter:title" content="' . esc_attr( get_the_title() ) . '" />' . "\n";
-		echo '<meta name="twitter:description" content="' . esc_attr( $excerpt ) . '" />' . "\n";
-		echo '<meta name="twitter:image" content="' . esc_url( $image_url ) . '" />' . "\n";
 
-		// JSON-LD BlogPosting Schema
-		$schema = array(
-			'@context'         => 'https://schema.org',
-			'@type'            => 'BlogPosting',
-			'headline'         => get_the_title(),
-			'description'      => $excerpt,
-			'image'            => $image_url,
-			'datePublished'    => $published_time,
-			'dateModified'     => $modified_time,
-			'author'           => array(
-				'@type' => 'Person',
-				'name'  => get_the_author() ? get_the_author() : 'Editorial Team',
-			),
-			'publisher'        => array(
-				'@type' => 'Organization',
-				'name'  => $site_name,
-				'logo'  => array(
-					'@type' => 'ImageObject',
-					'url'   => $logo_url,
+		if ( $is_post ) {
+			printf( '<meta property="article:published_time" content="%s" />' . "\n", esc_attr( get_the_date( 'c', $post ) ) );
+			printf( '<meta property="article:modified_time" content="%s" />' . "\n", esc_attr( get_the_modified_date( 'c', $post ) ) );
+
+			$schema = array(
+				'@context'         => 'https://schema.org',
+				'@type'            => 'BlogPosting',
+				'headline'         => wp_strip_all_tags( get_the_title( $post ) ),
+				'description'      => $desc,
+				'image'            => $image,
+				'datePublished'    => get_the_date( 'c', $post ),
+				'dateModified'     => get_the_modified_date( 'c', $post ),
+				'author'           => array(
+					'@type' => 'Organization',
+					'name'  => get_the_author_meta( 'display_name', $post->post_author ),
+					'url'   => home_url( '/about-us/' ),
 				),
-			),
-			'mainEntityOfPage' => array(
-				'@type' => 'WebPage',
-				'@id'   => $canonical,
-			),
-		);
-		echo '<script type="application/ld+json">' . json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT ) . '</script>' . "\n";
-	} else {
-		$canonical = home_url( '/' );
-		echo "\n<!-- TopBlogTech SEO Engine -->\n";
-		echo '<meta name="description" content="' . esc_attr( $site_desc . ' - High-authority blueprints on tech blogging, video algorithms, AdSense optimization, and modern digital wealth.' ) . '" />' . "\n";
-		echo '<link rel="canonical" href="' . esc_url( $canonical ) . '" />' . "\n";
-		echo '<meta property="og:type" content="website" />' . "\n";
-		echo '<meta property="og:title" content="' . esc_attr( $site_name . ' - Learn | Grow | Earn' ) . '" />' . "\n";
-		echo '<meta property="og:description" content="' . esc_attr( $site_desc ) . '" />' . "\n";
-		echo '<meta property="og:url" content="' . esc_url( $canonical ) . '" />' . "\n";
-		echo '<meta property="og:image" content="' . esc_url( $logo_url ) . '" />' . "\n";
-		echo '<meta name="twitter:card" content="summary_large_image" />' . "\n";
+				'publisher'        => array(
+					'@type' => 'Organization',
+					'name'  => $site_name,
+					'logo'  => array( '@type' => 'ImageObject', 'url' => $logo_url ),
+				),
+				'mainEntityOfPage' => $url,
+			);
+			echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
+		}
+		return;
+	}
 
-		// Organization & WebSite Schema
-		$site_schema = array(
-			'@context'        => 'https://schema.org',
-			'@type'           => 'WebSite',
-			'name'            => $site_name,
-			'url'             => $canonical,
+	if ( is_category() || is_tag() ) {
+		$term = get_queried_object();
+		$desc = $term->description ? wp_strip_all_tags( $term->description ) : sprintf( 'All InstagramVK guides about %s.', $term->name );
+		printf( '<meta name="description" content="%s" />' . "\n", esc_attr( $desc ) );
+		if ( ! is_paged() ) {
+			printf( '<link rel="canonical" href="%s" />' . "\n", esc_url( get_term_link( $term ) ) );
+		}
+		return;
+	}
+
+	if ( is_front_page() || is_home() ) {
+		printf( '<meta name="description" content="%s" />' . "\n", esc_attr( $default_desc ) );
+		if ( ! is_paged() ) {
+			printf( '<link rel="canonical" href="%s" />' . "\n", esc_url( home_url( '/' ) ) );
+		}
+		echo '<meta property="og:type" content="website" />' . "\n";
+		printf( '<meta property="og:title" content="%s" />' . "\n", esc_attr( $site_name . ' – ' . get_bloginfo( 'description' ) ) );
+		printf( '<meta property="og:description" content="%s" />' . "\n", esc_attr( $default_desc ) );
+		printf( '<meta property="og:url" content="%s" />' . "\n", esc_url( home_url( '/' ) ) );
+		printf( '<meta property="og:image" content="%s" />' . "\n", esc_url( $logo_url ) );
+
+		$schema = array(
+			'@context' => 'https://schema.org',
+			'@type'    => 'WebSite',
+			'name'     => $site_name,
+			'url'      => home_url( '/' ),
 			'potentialAction' => array(
 				'@type'       => 'SearchAction',
 				'target'      => home_url( '/?s={search_term_string}' ),
 				'query-input' => 'required name=search_term_string',
 			),
 		);
-		echo '<script type="application/ld+json">' . json_encode( $site_schema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT ) . '</script>' . "\n";
+		echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
+	}
+
+	if ( is_search() || is_404() ) {
+		echo '<meta name="robots" content="noindex, follow" />' . "\n";
 	}
 }
-add_action( 'wp_head', 'tbt_inject_seo_meta', 1 );
+add_action( 'wp_head', 'igvk_seo_meta', 1 );
+
+/** Favicon / app icon (used when no Site Icon is set in Customizer). */
+function igvk_favicon() {
+	if ( has_site_icon() ) {
+		return;
+	}
+	echo '<link rel="icon" href="' . esc_url( home_url( '/wp-content/uploads/igvk-logo-192.png' ) ) . '" sizes="192x192" />' . "\n";
+	echo '<link rel="apple-touch-icon" href="' . esc_url( home_url( '/wp-content/uploads/igvk-logo-192.png' ) ) . '" />' . "\n";
+}
+add_action( 'wp_head', 'igvk_favicon', 3 );
+
+/** Shorter excerpts on cards. */
+add_filter( 'excerpt_length', function () { return 26; }, 99 );
+
+/** Estimated reading time + "last updated" line, shown under single-post titles. */
+function igvk_reading_time_block( $block_content, $block ) {
+	if ( ! is_singular( 'post' ) || empty( $block['attrs']['className'] ) || false === strpos( $block['attrs']['className'], 'tbt-date-badge' ) ) {
+		return $block_content;
+	}
+	$words   = str_word_count( wp_strip_all_tags( get_post_field( 'post_content', get_the_ID() ) ) );
+	$minutes = max( 1, (int) ceil( $words / 220 ) );
+	$extra   = '<span class="igvk-meta-pill">' . sprintf( '%d min read', $minutes ) . '</span>';
+	if ( get_the_modified_date( 'Y-m-d' ) !== get_the_date( 'Y-m-d' ) ) {
+		$extra .= '<span class="igvk-meta-pill">Updated ' . esc_html( get_the_modified_date( 'M j, Y' ) ) . '</span>';
+	}
+	return $block_content . $extra;
+}
+add_filter( 'render_block_core/post-date', 'igvk_reading_time_block', 10, 2 );
+
+/** Author box + affiliate/independence note after single post content. */
+function igvk_after_content( $content ) {
+	if ( ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() ) {
+		return $content;
+	}
+	$box  = '<aside class="igvk-author-box">';
+	$box .= '<img src="' . esc_url( home_url( '/wp-content/uploads/igvk-logo-192.png' ) ) . '" alt="InstagramVK" width="64" height="64" loading="lazy" />';
+	$box .= '<div><p class="igvk-author-name">Written by the InstagramVK Editorial Team</p>';
+	$box .= '<p>We test Instagram growth and monetization tactics on our own and client accounts before we write about them. Spotted something outdated? <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Tell us</a> and we will update the guide.</p>';
+	$box .= '<p class="igvk-author-note">InstagramVK is independent and not affiliated with Instagram or Meta Platforms, Inc.</p></div>';
+	$box .= '</aside>';
+	return $content . $box;
+}
+add_filter( 'the_content', 'igvk_after_content', 20 );
 
 /**
- * TopBlogTech Enterprise Security Hardening
+ * Security hardening.
  */
-// 1. Disable XML-RPC completely (Blocks 95% of automated brute-force attacks)
 add_filter( 'xmlrpc_enabled', '__return_false' );
 remove_action( 'wp_head', 'rsd_link' );
 remove_action( 'wp_head', 'wlwmanifest_link' );
-
-// 2. Hide WordPress Version everywhere (prevents bot vulnerability scans)
 remove_action( 'wp_head', 'wp_generator' );
 add_filter( 'the_generator', '__return_empty_string' );
 
-// 3. Prevent Username Enumeration / Author Scans (?author=1)
+// Block username enumeration (?author=1).
 if ( ! is_admin() && isset( $_REQUEST['author'] ) ) {
-	wp_redirect( home_url( '/' ), 301 );
+	wp_safe_redirect( home_url( '/' ), 301 );
 	exit;
 }
 
-// 4. Remove version strings from scripts and styles for security through obscurity
-function tbt_remove_ver_css_js( $src ) {
+/**
+ * Strip ?ver= from core/plugin assets, but keep it on InstagramVK theme assets
+ * so browsers fetch the new CSS after each deploy (.htaccess caches CSS for a year).
+ */
+function igvk_remove_ver_css_js( $src ) {
+	if ( false !== strpos( $src, '/assets/css/igvk-' ) ) {
+		return $src;
+	}
 	if ( strpos( $src, '?ver=' ) ) {
 		$src = remove_query_arg( 'ver', $src );
 	}
 	return $src;
 }
-add_filter( 'style_loader_src', 'tbt_remove_ver_css_js', 9999 );
-add_filter( 'script_loader_src', 'tbt_remove_ver_css_js', 9999 );
-
-/**
- * TopBlogTech Google Analytics (GA4) Tracking Script
- * Stream: topblog (https://topblogtech.com)
- * Measurement ID: G-SNDLMK8H9E
- */
-function tbt_inject_google_analytics() {
-	?>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-SNDLMK8H9E"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-SNDLMK8H9E');
-</script>
-	<?php
-}
-add_action( 'wp_head', 'tbt_inject_google_analytics', 2 );
-
-
-function igvk_enqueue_assets() {
-    wp_enqueue_style( 'igvk-premium', get_template_directory_uri() . '/assets/css/igvk-premium.css', [], '1.0.0' );
-}
-add_action( 'wp_enqueue_scripts', 'igvk_enqueue_assets', 99 );
+add_filter( 'style_loader_src', 'igvk_remove_ver_css_js', 9999 );
+add_filter( 'script_loader_src', 'igvk_remove_ver_css_js', 9999 );
